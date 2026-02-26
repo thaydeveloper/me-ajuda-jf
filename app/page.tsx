@@ -1,66 +1,126 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client'
 
-export default function Home() {
+import Link from 'next/link'
+import { useState, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useReports } from '@/hooks/useReports'
+import { ReportCard } from '@/components/ReportCard'
+import type { Category, Urgency } from '@/lib/types'
+import { CATEGORY_LABELS, CATEGORY_ICONS } from '@/lib/types'
+
+const CATEGORIES: Category[] = [
+  'resgate', 'abrigo', 'alimentos', 'agua',
+  'roupas', 'medicamentos', 'voluntarios', 'limpeza', 'outros',
+]
+
+const URGENCIES: { value: Urgency; label: string }[] = [
+  { value: 'critico', label: 'Critico' },
+  { value: 'alto', label: 'Alto' },
+  { value: 'medio', label: 'Medio' },
+]
+
+function HomeContent() {
+  const searchParams = useSearchParams()
+  const enviado = searchParams.get('enviado')
+
+  const [filterCategory, setFilterCategory] = useState<Category | null>(null)
+  const [filterUrgency, setFilterUrgency] = useState<Urgency | null>(null)
+
+  const { reports, loading } = useReports({
+    category: filterCategory,
+    urgency: filterUrgency,
+  })
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="mx-auto max-w-md px-4 py-6">
+      {/* Header */}
+      <header className="mb-6 text-center">
+        <h1 className="text-2xl font-extrabold text-urgency-red-dark sm:text-3xl">
+          JF SOS - Mapa de Ajuda
+        </h1>
+        <p className="mt-1 text-sm text-sos-muted">
+          Pedidos de ajuda em tempo real - Juiz de Fora
+        </p>
+      </header>
+
+      {/* Aviso de envio */}
+      {enviado && (
+        <div className="mb-4 rounded-lg bg-green-50 border border-green-200 p-3 text-center text-sm font-medium text-green-800">
+          Pedido enviado! Ele ja esta visivel para todos.
+        </div>
+      )}
+
+      {/* Botao principal */}
+      <Link href="/novo" className="btn-urgency mb-6 block w-full text-center">
+        + Novo Pedido de Ajuda
+      </Link>
+
+      {/* Filtro por urgencia */}
+      <div className="mb-3 flex flex-wrap gap-2">
+        <button
+          onClick={() => setFilterUrgency(null)}
+          className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+            !filterUrgency ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'
+          }`}
+        >
+          Todos
+        </button>
+        {URGENCIES.map((u) => (
+          <button
+            key={u.value}
+            onClick={() => setFilterUrgency(filterUrgency === u.value ? null : u.value)}
+            className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+              filterUrgency === u.value ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            {u.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Filtro por categoria */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setFilterCategory(filterCategory === cat ? null : cat)}
+            className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              filterCategory === cat ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            <span>{CATEGORY_ICONS[cat]}</span>
+            {CATEGORY_LABELS[cat]}
+          </button>
+        ))}
+      </div>
+
+      {/* Lista de reports */}
+      {loading ? (
+        <div className="py-12 text-center text-sm text-sos-muted">
+          Carregando pedidos...
+        </div>
+      ) : reports.length === 0 ? (
+        <div className="py-12 text-center text-sm text-sos-muted">
+          Nenhum pedido encontrado.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-xs font-medium text-sos-muted">
+            {reports.length} pedido{reports.length !== 1 && 's'} aberto{reports.length !== 1 && 's'}
           </p>
+          {reports.map((report) => (
+            <ReportCard key={report.id} report={report} />
+          ))}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+      )}
+    </main>
+  )
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="py-12 text-center text-sm text-gray-400">Carregando...</div>}>
+      <HomeContent />
+    </Suspense>
+  )
 }
